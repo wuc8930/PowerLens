@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>幂函数观察室 · PowerLens</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#182e36;--muted:#556e75;--border:#dce5e5;--green:#007567;--wash:#e1f4ef}
+body{margin:0;background:#f2f6f5;color:var(--ink);font:15px/1.55 system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
+main,header{max-width:1180px;margin:auto;padding:0 24px}
+header,.row,nav,button,.brand{display:flex;align-items:center;gap:10px}
+header,.row{justify-content:space-between}
+header{height:75px;border-bottom:1px solid var(--border)}
+.brand{font-size:21px;letter-spacing:-.6px;font-weight:750}
+small,.sub{color:var(--muted);font-size:13px}
+.brand svg{width:34px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(26px,4vw,36px);letter-spacing:-1px}
+h2{font-size:17px}
+.hero{padding:25px 0 20px}
+button,select{background:white;border:1px solid var(--border);font:inherit;color:var(--ink);border-radius:10px;padding:8px 14px;cursor:pointer;justify-content:center}
+button:hover,select:hover{border-color:var(--green)}
+button:active{transform:translateY(1px)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #ebaa3a}
+.primary{background:var(--green);color:white;border-color:var(--green)}
+.layout{display:grid;grid-template-columns: minmax(0,1.95fr) minmax(320px,1fr);gap:18px}
+article,aside,section{background:white;border:1px solid var(--border);border-radius:18px;padding:20px;min-width:0}
+nav{gap:7px;flex-wrap:wrap}
+nav button{min-width:58px;padding:6px 12px;font:bold 21px/1.35 Georgia,serif}
+nav button[aria-pressed=true]{background:var(--ink);color:white;border-color:var(--ink)}
+.math{font:italic 23px Georgia,serif}
+#graph{display:block;width:100%;height:clamp(345px,46vh,505px);touch-action:pan-y;margin:8px 0;cursor:crosshair}
+#controls{flex-wrap:wrap;gap:8px}
+#controls select{max-width:100%;font-size:14px;padding:8px}
+#slider{flex:1;min-width:60px;accent-color:var(--green)}
+output{min-width:48px;font:bold 17px Georgia;text-align:right}
+#probe{background:var(--wash);border-radius:10px;color:#005e53;padding:9px 13px}
+#probe b{font-size:16px}
+#probe span{font-size:13px;text-align:right}
+.tag{font-size:13px;color:var(--green);background:var(--wash);padding:5px 11px;border-radius:16px}
+#formula{font:italic 37px/1.5 Georgia,serif;margin:8px 0;color:var(--green)}
+dl{margin:0}
+dl div{display:flex;align-items:baseline;border-top:1px solid #e5eceb;padding:11px 0;gap:12px}
+dt{color:var(--muted);min-width:52px;font-size:13px}
+dd{margin:0;overflow-wrap:anywhere}
+#tip{margin-top:9px;background:#fff5e3;border-radius:11px;padding:14px;color:#704210;font-size:14px}
+#tip b{display:block;margin-bottom:4px}
+section{margin:18px 0}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+#question{margin:10px 0;font-size:17px}
+#feedback{color:var(--green);font-weight:600;margin-top:8px}
+#answers button[aria-pressed=true]{background:var(--wash);border-color:var(--green)}
+#coach{font-size:14px;margin-top:15px;width:100%}
+textarea{width:100%;height:126px;border:1px solid var(--border);padding:9px;margin:9px 0;font:inherit;border-radius:10px}
+footer{text-align:center;color:var(--muted);font-size:13px;padding:4px 0 24px}
+@media(max-width:850px){.layout{grid-template-columns:1fr}header,main{padding:0 13px}header{height:59px}.hero{padding:16px 0}article,aside,section{padding:14px}#graph{height:365px}.hero small{display:none}#controls select{width:100%}nav{width:100%;justify-content:space-between}nav button{min-width:0;flex:1;padding:5px}#probe{flex-wrap:wrap}.brand{font-size:18px}.hero button{font-size:13px;padding:7px 9px}}
+@media print{header,button,#controls,.actions,footer,#prompt{display:none!important}body{background:white}.layout{grid-template-columns:1.6fr 1fr}article,aside,section{break-inside:avoid}#graph{height:360px}}
+</style>
+<header><div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#007567"/><path d="M7 10 Q20 53 33 10" stroke="white" stroke-width="3" fill="none"/><circle cx="29" cy="20" r="4" fill="#ffca73"/></svg>PowerLens</div><small>高中数学　/　函数与性质</small></header>
+<main>
+<div class="hero row"><div><h1>幂函数观察室</h1><small>选一条曲线，移动取值点，比较同一个 x 对应的函数值。</small></div><button id="reset">↺　重置</button></div>
+<div class="layout">
+<article>
+<div id="controls" class="row"><nav id="tabs" aria-label="主函数"></nav><select aria-label="对比函数" id="compare"></select></div>
+<canvas id="graph" aria-label="函数图像。使用下方滑块或方向键改变横坐标。"></canvas>
+<div class="row"><label for="slider" class="math">x</label><input id="slider" type="range" min="-4" max="4" step="0.05" value="1.5"><output id="xval" for="slider"></output></div>
+<div id="probe" class="row" aria-live="polite"><b id="point"></b><span id="delta"></span></div>
+</article>
+<aside><div class="row"><h2>函数性质</h2><span class="tag" id="alpha"></span></div>
+<div id="formula"></div><dl id="props"></dl><div id="tip"></div>
+<button id="coach">复制课堂提问给 Grok ↗</button>
+<div hidden id="prompt"><textarea aria-label="课堂提示词" id="text"></textarea><small id="notice"></small> <a href="https://grok.com/" target="_blank" rel="noreferrer">打开 Grok</a></div>
+</aside></div>
+<section><div class="row"><h2 id="count"></h2><button id="next">下一题 →</button></div>
+<p id="question"></p><div class="actions" id="answers"></div><p id="feedback" aria-live="polite"></p></section>
+<footer>支持离线使用　·　数值最多显示四位小数　·　图像仅展示局部范围</footer>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const funcs=[
+ {s:'x',a:'1',f:x=>x,d:'ℝ',r:'ℝ',p:'奇函数',m:'在 ℝ 上递增',tip:'图像经过原点，也经过 (1, 1)。和平方函数比较，试试 x = 0.5 与 x = 2。'},
+ {s:'x²',a:'2',f:x=>x*x,d:'ℝ',r:'[0, +∞)',p:'偶函数',m:'在 (−∞, 0] 上递减，在 [0, +∞) 上递增',tip:'比较 x 和 −x 的函数值。两点纵坐标相等，图像关于 y 轴对称。'},
+ {s:'x³',a:'3',f:x=>x*x*x,d:'ℝ',r:'ℝ',p:'奇函数',m:'在 ℝ 上递增',tip:'在 0 < x < 1 时，x³ < x²。换到 x > 1，两条曲线的位置会发生什么变化？'},
+ {s:'√x',a:'1/2',f:x=>x>=0?Math.sqrt(x):null,d:'[0, +∞)',r:'[0, +∞)',p:'非奇非偶函数',m:'在 [0, +∞) 上递增',tip:'实数范围内，根号下的数不能为负。定义域关于原点不对称，不能判为奇函数或偶函数。'},
+ {s:'1/x',a:'−1',f:x=>x===0?null:1/x,d:'(−∞, 0) ∪ (0, +∞)',r:'(−∞, 0) ∪ (0, +∞)',p:'奇函数',m:'在 (−∞, 0) 和 (0, +∞) 上分别递减',tip:'两个区间要分开写。取 −1 < 1，可得 f(−1) < f(1)，所以不能说它在整个定义域上递减。'}
+];
+const quiz=[
+ ['当 0 < x < 1 时，哪一个函数值最大？',['x²','x','√x'],2,'取 x = 1/4，三个值分别为 1/16、1/4、1/2。这个区间内，指数越小，幂越大。'],
+ ['哪一个函数在 x = 0 处没有定义？',['x³','1/x','√x'],1,'分母不能为 0。√0 = 0，注意区分两个函数的定义域。'],
+ ['对任意实数 x，哪一个函数都满足 f(−x) = f(x)？',['x²','x³','x'],0,'(−x)² = x²，图像关于 y 轴对称。'],
+ ['能否说 y = 1/x 在整个定义域上递减？',['能','不能'],1,'−1 < 1，但 f(−1) = −1 < 1 = f(1)，违反递减的定义。'],
+ ['五条曲线都经过哪一点？',['(0, 0)','(−1, −1)','(1, 1)'],2,'1 的这五种幂都等于 1。反比例函数不过原点。'],
+ ['y = √x 的奇偶性是什么？',['非奇非偶','奇函数','偶函数'],0,'定义域 [0, +∞) 关于原点不对称。'],
+ ['当 x > 1 时，哪一个函数值最小？',['x³','√x','1/x'],2,'此时 1/x 小于 1，另两个函数值都大于 1。'],
+ ['y = x³ 在哪个区间上递增？',['只在 [0, +∞)','整个实数集','只在 (−∞, 0]'],1,'立方保持实数的大小关系，跨过原点仍然递增。']
+];
+let i=1,j=0,q=0;
+const canvas=$('graph'),ctx=canvas.getContext('2d');
+const fmt=v=>v===null?'无定义':String(+v.toFixed(4)).replace('-','−');
+const val=v=>v===null?'无定义':(Math.abs(v-Number(v.toFixed(4)))>1e-10?' ≈ ':' = ')+fmt(v);
+const xNow=()=>Number($('slider').value);
+function draw(){
+ const x=xNow(),A=funcs[i],B=funcs[j],a=A.f(x),b=B?B.f(x):null;
+ $('xval').value=fmt(x);
+ $('point').textContent='f(x) '+val(a);
+ $('delta').textContent=!B?'主函数 y = '+A.s:'g(x) '+val(b)+(a===null||b===null?'　无法比较':'　f '+(Math.abs(a-b)<1e-10?'=':a>b?'>':'<')+' g');
+ const w=canvas.clientWidth,h=canvas.clientHeight,dpr=window.devicePixelRatio||1;
+ canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.scale(dpr,dpr);
+ const sx=w/9,sy=h/9,X=t=>w/2+t*sx,Y=t=>h/2-t*sy;
+ function line(x1,y1,x2,y2,c,width=1){ctx.strokeStyle=c;ctx.lineWidth=width;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()}
+ ctx.font='12px system-ui';ctx.fillStyle='#617780';
+ for(let k=-4;k<=4;k++){
+  line(X(k),0,X(k),h,'#e2ebe9');line(0,Y(k),w,Y(k),'#e2ebe9');
+  ctx.textAlign='center';if(k)ctx.fillText(fmt(k),X(k),Y(0)+16);
+  ctx.textAlign='right';ctx.fillText(fmt(k),X(0)-7,Y(k)+(k?4:15));
+ }
+ line(0,Y(0),w,Y(0),'#657d80');line(X(0),0,X(0),h,'#657d80');
+ ctx.fillText('x',w-3,Y(0)-7);ctx.fillText('y',X(0)+15,12);
+ ctx.setLineDash([4,4]);line(X(x),0,X(x),h,'#799795');ctx.setLineDash([]);
+ function curve(fn,color,second){
+  ctx.strokeStyle=color;ctx.lineWidth=second?2.4:3.2;ctx.lineJoin='round';
+  if(second)ctx.setLineDash([7,4]);
+  ctx.beginPath();let prev=null;
+  const n=Math.ceil(w)*2;
+  for(let k=-n;k<=n;k++){
+   const t=k*4.5/n,v=fn.f(t);
+   if(v===null||Math.abs(v)>6){prev=null;continue}
+   if(prev===null)ctx.moveTo(X(t),Y(v));else ctx.lineTo(X(t),Y(v));prev=t;
+  }
+  ctx.stroke();ctx.setLineDash([]);
+  const v=fn.f(x);if(v===null)return;
+  const y=Y(Math.max(-4.3,Math.min(4.3,v)));
+  ctx.fillStyle=color;ctx.beginPath();
+  if(Math.abs(v)>4.5){const s=Math.sign(v);ctx.moveTo(X(x),y-6*s);ctx.lineTo(X(x)-5,y+4*s);ctx.lineTo(X(x)+5,y+4*s);ctx.closePath()}
+  else ctx.arc(X(x),Y(v),second?6:5,0,2*Math.PI);
+  ctx.fill();ctx.lineWidth=1.8;ctx.strokeStyle='white';ctx.stroke();
+ }
+ if(B)curve(B,'#b75819',true);curve(A,'#007567',false);
+ ctx.textAlign='left';ctx.font='bold 14px Georgia';
+ ctx.fillStyle='#ffffffed';ctx.fillRect(0,0,109,B?55:29);
+ ctx.fillStyle='#007567';ctx.fillText('f(x) = '+A.s,8,19);
+ if(B){ctx.fillStyle='#ad5015';ctx.fillText('g(x) = '+B.s,8,42)}
+ canvas.setAttribute('aria-label','主函数 '+A.s+(B?'，对比 '+B.s:'')+'，x = '+fmt(x)+'，'+$('point').textContent+'，'+$('delta').textContent);
+}
+function update(){
+ const f=funcs[i];
+ [...$('tabs').children].forEach((el,k)=>el.setAttribute('aria-pressed',i===k));
+ $('compare').replaceChildren(new Option('不叠加对比',-1));
+ funcs.forEach((g,k)=>{if(i!==k)$('compare').add(new Option('对比  y = '+g.s,k))});
+ $('compare').value=j;
+ $('formula').textContent='y = '+f.s;$('alpha').textContent='α = '+f.a;
+ $('props').innerHTML=['定义域','值域','奇偶性','单调性'].map((s,k)=>'<div><dt>'+s+'</dt><dd>'+[f.d,f.r,f.p,f.m][k]+'</dd></div>').join('');
+ $('tip').innerHTML='<b>课堂观察</b>'+f.tip;
+ $('prompt').hidden=true;draw();
+}
+funcs.forEach((f,k)=>{const el=document.createElement('button');el.textContent=f.s;el.onclick=()=>{if(k===j)j=i;i=k;update()};$('tabs').append(el)});
+$('compare').onchange=e=>{j=Number(e.target.value);update()};
+$('slider').oninput=()=>{$('prompt').hidden=true;draw()};
+function move(e){const r=canvas.getBoundingClientRect();$('slider').value=Math.round(((e.clientX-r.left)/r.width-.5)*180)/20;$('slider').oninput()}
+canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);move(e)};
+canvas.onpointermove=e=>{if(canvas.hasPointerCapture(e.pointerId))move(e)};
+$('coach').onclick=async()=>{
+ const t=$('text');t.value='请为高一基础薄弱的学生设计一轮苏格拉底式提问。主函数为 f(x) = '+funcs[i].s+(j===-1?'':'，对比函数为 g(x) = '+funcs[j].s)+'，当前横坐标 x = '+fmt(xNow())+'。先检查定义域，再让学生预测函数值和图像位置。一次只问一个问题，根据回答给出提示，最后换一个容易出错的取值检验理解。';
+ $('prompt').hidden=false;
+ try{await navigator.clipboard.writeText(t.value);$('notice').textContent='已复制，请在 Grok 中粘贴。'}catch{t.select();$('notice').textContent='请复制上方文字，再粘贴到 Grok。'}
+};
+function ask(){
+ const [question,answers,key,why]=quiz[q];
+ $('count').textContent='随堂练习　'+(q+1)+' / '+quiz.length;
+ $('question').textContent=question;$('feedback').textContent='';$('answers').replaceChildren();
+ answers.forEach((s,k)=>{const el=document.createElement('button');el.textContent=s;el.onclick=()=>{
+ [...$('answers').children].forEach(a=>a.setAttribute('aria-pressed',a===el));
+ $('feedback').textContent=(key===k?'答对了。':'再想一想。')+why};$('answers').append(el)});
+}
+$('next').onclick=()=>{q=(q+1)%quiz.length;ask()};
+$('reset').onclick=()=>{i=1;j=0;q=0;$('slider').value=1.5;ask();update()};
+new ResizeObserver(draw).observe(canvas);ask();update();
+</script>
+</html>
